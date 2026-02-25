@@ -6,7 +6,7 @@
 #define WIFI_PASSWORD   "YOUR_WIFI_PASSWORD"
 
 // ===== CẤU HÌNH SERVER =====
-#define SERVER_URL      "http://YOUR_SERVER_IP:3000"
+#define SERVER_URL      "http://tranhungdaocfs.site"
 #define AUTH_TOKEN       "YOUR_DEVICE_TOKEN"
 
 // ===== CHÂN GPIO =====
