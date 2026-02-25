@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hệ Thống Phát Hiện Hút Thuốc</title>
+    <meta
+      name="description"
+      content="Dashboard theo dõi và phát hiện hút thuốc trong trường học"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- ALERT BANNER -->
+    <div id="alertBanner" class="alert-banner hidden">
+      <div class="alert-content">
+        <span class="alert-icon">🚨</span>
+        <span class="alert-text">PHÁT HIỆN KHÓI!</span>
+        <span class="alert-location" id="alertLocation"></span>
+        <button class="alert-dismiss" onclick="dismissAlert()">✕</button>
+      </div>
+    </div>
+
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">
+          <span class="logo-icon">🛡️</span>
+          <div>
+            <h1>Hệ Thống Phát Hiện Hút Thuốc</h1>
+            <p class="subtitle">Giám sát môi trường trường học</p>
+          </div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="status-indicator" id="statusIndicator">
+          <span class="status-dot"></span>
+          <span class="status-text">Đang kết nối...</span>
+        </div>
+        <div class="ws-clients" id="wsClients">
+          <span>👥</span> <span id="clientCount">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+      <!-- TAB NAVIGATION -->
+      <nav class="tabs">
+        <button
+          class="tab active"
+          data-tab="dashboard"
+          onclick="switchTab('dashboard')"
+        >
+          📊 Dashboard
+        </button>
+        <button class="tab" data-tab="devices" onclick="switchTab('devices')">
+          📟 Thiết Bị
+        </button>
+        <button class="tab" data-tab="alerts" onclick="switchTab('alerts')">
+          🚨 Cảnh Báo <span class="badge" id="alertBadge">0</span>
+        </button>
+      </nav>
+
+      <!-- TAB: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-content active">
+        <!-- LIVE CARDS -->
+        <div class="cards-grid">
+          <div class="card card-temp">
+            <div class="card-icon">🌡️</div>
+            <div class="card-info">
+              <p class="card-label">Nhiệt Độ</p>
+              <p class="card-value" id="liveTemp">--</p>
+              <p class="card-unit">°C</p>
+            </div>
+          </div>
+
+          <div class="card card-humidity">
+            <div class="card-icon">💧</div>
+            <div class="card-info">
+              <p class="card-label">Độ Ẩm</p>
+              <p class="card-value" id="liveHumidity">--</p>
+              <p class="card-unit">%</p>
+            </div>
+          </div>
+
+          <div class="card card-smoke">
+            <div class="card-icon">💨</div>
+            <div class="card-info">
+              <p class="card-label">Mức Khói</p>
+              <p class="card-value" id="liveSmoke">--</p>
+              <p class="card-unit">/ 4095</p>
+            </div>
+          </div>
+
+          <div class="card card-status" id="smokeStatusCard">
+            <div class="card-icon">✅</div>
+            <div class="card-info">
+              <p class="card-label">Trạng Thái</p>
+              <p class="card-value" id="liveStatus">An Toàn</p>
+              <p class="card-unit" id="liveDevice">Chờ dữ liệu...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHARTS -->
+        <div class="charts-grid">
+          <div class="chart-container">
+            <h3>📈 Nhiệt Độ & Độ Ẩm</h3>
+            <canvas id="tempHumidityChart"></canvas>
+          </div>
+          <div class="chart-container">
+            <h3>📈 Mức Khói</h3>
+            <canvas id="smokeChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: DEVICES -->
+      <section id="tab-devices" class="tab-content">
+        <div class="section-header">
+          <h2>📟 Quản Lý Thiết Bị</h2>
+          <button class="btn btn-primary" onclick="showAddDevice()">
+            + Thêm Thiết Bị
+          </button>
+        </div>
+
+        <!-- Add Device Form -->
+        <div id="addDeviceForm" class="form-card hidden">
+          <h3>Thêm Thiết Bị Mới</h3>
+          <div class="form-group">
+            <label>Tên thiết bị:</label>
+            <input
+              type="text"
+              id="deviceName"
+              placeholder="VD: ESP32 Phòng 101"
+            />
+          </div>
+          <div class="form-group">
+            <label>Vị trí:</label>
+            <input
+              type="text"
+              id="deviceLocation"
+              placeholder="VD: Nhà vệ sinh tầng 2"
+            />
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" onclick="addDevice()">
+              Tạo Thiết Bị
+            </button>
+            <button class="btn btn-secondary" onclick="hideAddDevice()">
+              Hủy
+            </button>
+          </div>
+        </div>
+
+        <!-- Device List -->
+        <div class="table-container">
+          <table class="data-table" id="devicesTable">
+            <thead>
+              <tr>
+                <th>Tên</th>
+                <th>Vị Trí</th>
+                <th>Token</th>
+                <th>Trạng Thái</th>
+                <th>Ngày Tạo</th>
+                <th>Hành Động</th>
+              </tr>
+            </thead>
+            <tbody id="devicesBody">
+              <tr>
+                <td colspan="6" class="empty-state">Đang tải...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: ALERTS -->
+      <section id="tab-alerts" class="tab-content">
+        <div class="section-header">
+          <h2>🚨 Nhật Ký Cảnh Báo</h2>
+          <button class="btn btn-secondary" onclick="loadAlerts()">
+            🔄 Làm mới
+          </button>
+        </div>
+
+        <div class="table-container">
+          <table class="data-table" id="alertsTable">
+            <thead>
+              <tr>
+                <th>Thời Gian</th>
+                <th>Thiết Bị</th>
+                <th>Vị Trí</th>
+                <th>Mức Khói</th>
+                <th>Nhiệt Độ</th>
+                <th>Trạng Thái</th>
+                <th>Hành Động</th>
+              </tr>
+            </thead>
+            <tbody id="alertsBody">
+              <tr>
+                <td colspan="7" class="empty-state">Đang tải...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TOKEN MODAL -->
+    <div id="tokenModal" class="modal hidden">
+      <div class="modal-content">
+        <h3>🔑 Token Thiết Bị</h3>
+        <p>
+          Sao chép token này và nhập vào file <code>config.h</code> của ESP32:
+        </p>
+        <div class="token-display">
+          <code id="tokenValue"></code>
+          <button class="btn btn-small" onclick="copyToken()">
+            📋 Sao chép
+          </button>
+        </div>
+        <p class="token-note">⚠️ Token chỉ hiển thị một lần. Hãy lưu lại!</p>
+        <button class="btn btn-primary" onclick="closeTokenModal()">
+          Đóng
+        </button>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
