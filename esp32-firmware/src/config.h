@@ -2,11 +2,11 @@
 #define CONFIG_H
 
 // ===== CẤU HÌNH SERVER =====
-#define SERVER_URL      "http://tranhungdaocfs.site"
+#define SERVER_URL      "http://168.138.187.230:3000"
 
 // ===== CẤU HÌNH ACCESS POINT (chế độ cài đặt) =====
-#define AP_SSID         "SMOKE_DETECTOR_SETUP"
-#define AP_PASSWORD     "12345678"
+#define AP_SSID         "36 anh da đen"
+#define AP_PASSWORD     "36363636"
 #define AP_CHANNEL      1
 
 // ===== CHÂN GPIO =====
