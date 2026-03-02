@@ -36,6 +36,19 @@ unsigned long lastSendTime = 0;
 bool isAuthenticated = false;
 bool setupMode = false;
 
+// ===== THUAT TOAN PHAT HIEN THONG MINH =====
+#define AVG_SAMPLES     5       // So mau trung binh
+#define RATE_THRESHOLD  300     // Tang >300 trong 10 giay = dang hut
+#define RATE_WINDOW_MS  10000   // Cua so 10 giay
+#define COOLDOWN_MS     300000  // 5 phut cooldown giua cac canh bao
+
+int smokeHistory[AVG_SAMPLES] = {0};
+int smokeIndex = 0;
+bool smokeHistoryFull = false;
+int previousSmoke = 0;
+unsigned long previousSmokeTime = 0;
+unsigned long lastAlertTime = 0;
+
 // ===== GIAO DIEN CAPTIVE PORTAL =====
 const char SETUP_PAGE[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
@@ -641,12 +654,11 @@ void sendSensorData(float temperature, float humidity, int smokeLevel, bool smok
   http.end();
 }
 
-// ===== DOC CAM BIEN =====
+// ===== DOC CAM BIEN (THUAT TOAN THONG MINH) =====
 void readAndSendSensors() {
   float humidity = dht.readHumidity();
   float temperature = dht.readTemperature();
-  int smokeLevel = analogRead(MQ2_AO_PIN);
-  bool smokeDetected = !digitalRead(MQ2_DO_PIN);
+  int smokeRaw = analogRead(MQ2_AO_PIN);
   
   if (isnan(humidity) || isnan(temperature)) {
     Serial.println("Loi doc DHT11!");
@@ -654,19 +666,77 @@ void readAndSendSensors() {
     temperature = -1;
   }
   
-  if (smokeLevel > SMOKE_THRESHOLD) {
+  // 1. Bu do am cho MQ2 (do am cao -> gia tri doc thay doi)
+  int smokeLevel = smokeRaw;
+  if (humidity > 0 && humidity < 100) {
+    smokeLevel = (int)(smokeRaw / (1.0 + 0.02 * (humidity - 65.0)));
+  }
+  
+  // 2. Moving Average (trung binh 5 mau)
+  smokeHistory[smokeIndex] = smokeLevel;
+  smokeIndex = (smokeIndex + 1) % AVG_SAMPLES;
+  if (smokeIndex == 0) smokeHistoryFull = true;
+  
+  int samplesCount = smokeHistoryFull ? AVG_SAMPLES : smokeIndex;
+  int smokeAvg = 0;
+  for (int i = 0; i < samplesCount; i++) {
+    smokeAvg += smokeHistory[i];
+  }
+  smokeAvg = samplesCount > 0 ? smokeAvg / samplesCount : smokeLevel;
+  
+  // 3. Rate of Change (toc do tang)
+  unsigned long now = millis();
+  int smokeRate = 0;
+  if (previousSmokeTime > 0 && (now - previousSmokeTime) < RATE_WINDOW_MS) {
+    smokeRate = smokeAvg - previousSmoke;
+  }
+  previousSmoke = smokeAvg;
+  previousSmokeTime = now;
+  
+  // 4. Quyet dinh canh bao thong minh
+  bool smokeDetected = false;
+  String alertReason = "";
+  
+  if (smokeAvg > SMOKE_THRESHOLD * 1.2) {
+    // Muc cao chac chan -> canh bao
     smokeDetected = true;
+    alertReason = "Muc khoi rat cao";
+  } else if (smokeAvg > SMOKE_THRESHOLD && smokeRate > RATE_THRESHOLD) {
+    // Vuot nguong + tang dot ngot -> dang hut
+    smokeDetected = true;
+    alertReason = "Khoi tang dot ngot";
+  } else if (!digitalRead(MQ2_DO_PIN) && smokeAvg > SMOKE_THRESHOLD * 0.8) {
+    // Cam bien digital bao + analog gan nguong
+    smokeDetected = true;
+    alertReason = "Cam bien DO bao dong";
+  }
+  
+  // 5. Cooldown - tranh spam canh bao
+  if (smokeDetected && lastAlertTime > 0 && (now - lastAlertTime) < COOLDOWN_MS) {
+    smokeDetected = false; // Bo qua, chua het cooldown
+    alertReason = "Cooldown (" + String((COOLDOWN_MS - (now - lastAlertTime)) / 1000) + "s)";
+  }
+  
+  if (smokeDetected) {
+    lastAlertTime = now;
   }
   
   // In ra Serial Monitor
   Serial.println("--------------------------");
-  Serial.println("Nhiet do: " + String(temperature) + " C");
-  Serial.println("Do am:    " + String(humidity) + " %");
-  Serial.println("Khoi:     " + String(smokeLevel) + "/4095" + 
-    (smokeLevel > SMOKE_THRESHOLD ? " VUOT NGUONG!" : " OK"));
+  Serial.println("Nhiet do:  " + String(temperature) + " C");
+  Serial.println("Do am:     " + String(humidity) + " %");
+  Serial.println("Khoi raw:  " + String(smokeRaw));
+  Serial.println("Khoi bu:   " + String(smokeLevel));
+  Serial.println("Khoi TB:   " + String(smokeAvg) + "/4095" + 
+    (smokeAvg > SMOKE_THRESHOLD ? " VUOT NGUONG!" : " OK"));
+  Serial.println("Toc do:    " + String(smokeRate) + (smokeRate > RATE_THRESHOLD ? " TANG NHANH!" : ""));
+  if (alertReason.length() > 0) {
+    Serial.println("Ly do:     " + alertReason);
+  }
   
   // Canh bao LED khi co khoi
   if (smokeDetected) {
+    Serial.println(">>> CANH BAO: " + alertReason + " <<<");
     for (int i = 0; i < 5; i++) {
       digitalWrite(LED_PIN, HIGH);
       delay(100);
@@ -675,7 +745,7 @@ void readAndSendSensors() {
     }
   }
   
-  sendSensorData(temperature, humidity, smokeLevel, smokeDetected);
+  sendSensorData(temperature, humidity, smokeAvg, smokeDetected);
 }
 
 // ===== KIEM TRA NUT RESET =====
