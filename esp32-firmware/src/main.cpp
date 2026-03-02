@@ -161,19 +161,29 @@ function selectWifi(el,ssid){
 function connectWifi(){
   if(!selectedSSID){alert('Chon mang WiFi truoc!');return;}
   let pass=document.getElementById('wifiPass').value;
-  document.getElementById('wifiStatus').innerHTML='<div class="status loading"><span class="spinner"></span>Dang ket noi '+selectedSSID+'...</div>';
+  document.getElementById('wifiStatus').innerHTML='<div class="status loading"><span class="spinner"></span>Dang ket noi '+selectedSSID+' va test server...</div>';
   
   fetch('/connect',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({ssid:selectedSSID,password:pass})
   }).then(r=>r.json()).then(d=>{
     if(d.success){
-      document.getElementById('wifiStatus').innerHTML=`<div class="status ok">Da ket noi! IP: ${d.ip}</div>`;
       document.getElementById('s1').className='step done';
-      document.getElementById('s2').className='step active';
-      document.getElementById('step2').classList.remove('hidden');
-      document.getElementById('step2').scrollIntoView({behavior:'smooth'});
+      let msg='WiFi OK (IP: '+d.ip+')';
+      msg+=d.internetOk?' | Internet OK':' | Internet FAIL';
+      if(d.serverOk){
+        msg+=' | Server OK';
+        document.getElementById('wifiStatus').innerHTML='<div class="status ok">'+msg+'</div>';
+        document.getElementById('s2').className='step done';
+        document.getElementById('s3').className='step active';
+        document.getElementById('step3').classList.remove('hidden');
+        document.getElementById('step3').scrollIntoView({behavior:'smooth'});
+      } else {
+        msg+=' | Server FAIL ('+d.serverError+')';
+        document.getElementById('wifiStatus').innerHTML='<div class="status err">'+msg+'</div>';
+        document.getElementById('s2').className='step active';
+      }
     } else {
-      document.getElementById('wifiStatus').innerHTML=`<div class="status err">${d.message}</div>`;
+      document.getElementById('wifiStatus').innerHTML='<div class="status err">'+d.message+'</div>';
     }
   }).catch(()=>{
     document.getElementById('wifiStatus').innerHTML='<div class="status err">Loi ket noi!</div>';
@@ -322,6 +332,48 @@ void handleConnect() {
     res["success"] = true;
     res["ip"] = WiFi.localIP().toString();
     Serial.println("Da ket noi! IP: " + WiFi.localIP().toString());
+    
+    // 1. Test internet (Google)
+    Serial.println("Test internet (Google)...");
+    HTTPClient httpGoogle;
+    httpGoogle.begin("http://www.google.com/generate_204");
+    httpGoogle.setTimeout(5000);
+    int googleCode = httpGoogle.GET();
+    httpGoogle.end();
+    
+    bool internetOk = (googleCode > 0);
+    res["internetOk"] = internetOk;
+    Serial.println(internetOk ? "Internet OK!" : ("Internet FAIL: " + String(googleCode)));
+    
+    // 2. Test server API
+    if (internetOk) {
+      Serial.println("Test server: " + String(SERVER_URL));
+      HTTPClient http;
+      http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+      String testUrl = String(SERVER_URL) + "/api/status";
+      if (testUrl.startsWith("https")) {
+        secureClient.setInsecure();
+        http.begin(secureClient, testUrl);
+      } else {
+        http.begin(testUrl);
+      }
+      http.setTimeout(10000);
+      int httpCode = http.GET();
+      http.end();
+      
+      if (httpCode >= 200 && httpCode < 400) {
+        res["serverOk"] = true;
+        savedServerURL = String(SERVER_URL);
+        Serial.println("Server OK! Code: " + String(httpCode));
+      } else {
+        res["serverOk"] = false;
+        res["serverError"] = httpCode;
+        Serial.println("Server loi: " + String(httpCode));
+      }
+    } else {
+      res["serverOk"] = false;
+      res["serverError"] = "Khong co Internet";
+    }
   } else {
     res["success"] = false;
     res["message"] = "Khong the ket noi. Kiem tra mat khau!";
@@ -343,9 +395,14 @@ void handleTestServer() {
   Serial.println("Test ket noi server: " + url);
   
   HTTPClient http;
-  secureClient.setInsecure();
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-  http.begin(secureClient, url + "/api/status");
+  String testUrl2 = url + "/api/status";
+  if (testUrl2.startsWith("https")) {
+    secureClient.setInsecure();
+    http.begin(secureClient, testUrl2);
+  } else {
+    http.begin(testUrl2);
+  }
   http.setTimeout(10000);
   int httpCode = http.GET();
   
@@ -383,9 +440,14 @@ void handleSave() {
   
   // Test token voi server
   HTTPClient http;
-  secureClient.setInsecure();
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-  http.begin(secureClient, url + "/api/auth");
+  String authUrl = url + "/api/auth";
+  if (authUrl.startsWith("https")) {
+    secureClient.setInsecure();
+    http.begin(secureClient, authUrl);
+  } else {
+    http.begin(authUrl);
+  }
   http.addHeader("Content-Type", "application/json");
   
   JsonDocument authDoc;
@@ -506,9 +568,14 @@ bool authenticateWithServer() {
   if (WiFi.status() != WL_CONNECTED) return false;
   
   HTTPClient http;
-  secureClient.setInsecure();
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-  http.begin(secureClient, savedServerURL + "/api/auth");
+  String authUrl2 = savedServerURL + "/api/auth";
+  if (authUrl2.startsWith("https")) {
+    secureClient.setInsecure();
+    http.begin(secureClient, authUrl2);
+  } else {
+    http.begin(authUrl2);
+  }
   http.addHeader("Content-Type", "application/json");
   
   JsonDocument doc;
@@ -540,9 +607,14 @@ void sendSensorData(float temperature, float humidity, int smokeLevel, bool smok
   }
   
   HTTPClient http;
-  secureClient.setInsecure();
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-  http.begin(secureClient, savedServerURL + "/api/data");
+  String dataUrl = savedServerURL + "/api/data";
+  if (dataUrl.startsWith("https")) {
+    secureClient.setInsecure();
+    http.begin(secureClient, dataUrl);
+  } else {
+    http.begin(dataUrl);
+  }
   http.addHeader("Content-Type", "application/json");
   http.addHeader("Authorization", "Bearer " + savedToken);
   
