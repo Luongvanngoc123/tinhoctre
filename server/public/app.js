@@ -411,8 +411,21 @@ function renderDevices(devices) {
         </span>
       </td>
       <td>
-        <span class="status-badge ${d.is_active ? 'active' : 'inactive'}">
-          ${d.is_active ? '● Hoạt động' : '● Vô hiệu'}
+        <span class="status-badge ${(() => {
+          if (!d.is_active) return 'inactive';
+          if (!d.last_seen) return 'inactive';
+          const ago = (Date.now() - new Date(d.last_seen).getTime()) / 1000;
+          return ago < 60 ? 'active' : 'inactive';
+        })()}">
+          ${(() => {
+            if (!d.is_active) return '● Vô hiệu';
+            if (!d.last_seen) return '○ Chưa kết nối';
+            const ago = (Date.now() - new Date(d.last_seen).getTime()) / 1000;
+            if (ago < 60) return '● Hoạt động';
+            const mins = Math.floor(ago / 60);
+            if (mins < 60) return '○ Offline ' + mins + 'p trước';
+            return '○ Offline ' + Math.floor(mins/60) + 'h trước';
+          })()}
         </span>
       </td>
       <td>${new Date(d.created_at).toLocaleDateString('vi-VN')}</td>

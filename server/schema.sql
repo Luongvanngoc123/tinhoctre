@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS devices (
   name VARCHAR(255) DEFAULT 'ESP32 Device',
   location VARCHAR(255) DEFAULT 'Chưa xác định',
   is_active BOOLEAN DEFAULT true,
+  last_seen TIMESTAMPTZ DEFAULT NULL,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

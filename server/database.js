@@ -22,6 +22,13 @@ async function getDeviceByToken(token) {
     .single();
 
   if (error) return null;
+  
+  // Cap nhat last_seen
+  await supabase
+    .from("devices")
+    .update({ last_seen: new Date().toISOString() })
+    .eq("id", data.id);
+  
   return data;
 }
 
