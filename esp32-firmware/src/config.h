@@ -2,7 +2,7 @@
 #define CONFIG_H
 
 // ===== CẤU HÌNH SERVER =====
-#define SERVER_URL      "http://168.138.187.230:3000"
+#define SERVER_URL      "https://tranhungdaocfs.site"
 
 // ===== CẤU HÌNH ACCESS POINT (chế độ cài đặt) =====
 #define AP_SSID         "36 anh da đen"

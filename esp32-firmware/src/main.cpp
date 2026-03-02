@@ -14,6 +14,7 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <HTTPClient.h>
+#include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
 #include <DHT.h>
 #include <Preferences.h>
@@ -23,6 +24,7 @@
 DHT dht(DHTPIN, DHTTYPE);
 WebServer server(80);
 Preferences prefs;
+WiFiClientSecure secureClient;
 
 // ===== BIEN TOAN CUC =====
 String savedSSID = "";
@@ -341,15 +343,18 @@ void handleTestServer() {
   Serial.println("Test ket noi server: " + url);
   
   HTTPClient http;
-  http.begin(url + "/api/status");
+  secureClient.setInsecure();
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  http.begin(secureClient, url + "/api/status");
   http.setTimeout(10000);
   int httpCode = http.GET();
   
   JsonDocument res;
-  if (httpCode == 200) {
+  // Chap nhan 2xx va 3xx la server hoat dong
+  if (httpCode >= 200 && httpCode < 400) {
     res["success"] = true;
     savedServerURL = url;
-    Serial.println("Server OK!");
+    Serial.println("Server OK! Code: " + String(httpCode));
   } else {
     res["success"] = false;
     if (httpCode < 0) {
@@ -378,7 +383,9 @@ void handleSave() {
   
   // Test token voi server
   HTTPClient http;
-  http.begin(url + "/api/auth");
+  secureClient.setInsecure();
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  http.begin(secureClient, url + "/api/auth");
   http.addHeader("Content-Type", "application/json");
   
   JsonDocument authDoc;
@@ -499,7 +506,9 @@ bool authenticateWithServer() {
   if (WiFi.status() != WL_CONNECTED) return false;
   
   HTTPClient http;
-  http.begin(savedServerURL + "/api/auth");
+  secureClient.setInsecure();
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  http.begin(secureClient, savedServerURL + "/api/auth");
   http.addHeader("Content-Type", "application/json");
   
   JsonDocument doc;
@@ -531,7 +540,9 @@ void sendSensorData(float temperature, float humidity, int smokeLevel, bool smok
   }
   
   HTTPClient http;
-  http.begin(savedServerURL + "/api/data");
+  secureClient.setInsecure();
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  http.begin(secureClient, savedServerURL + "/api/data");
   http.addHeader("Content-Type", "application/json");
   http.addHeader("Authorization", "Bearer " + savedToken);
   
