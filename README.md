@@ -12,7 +12,7 @@ Kính chào Ban Giám Khảo, nhóm chúng em đến từ lớp 11A10. Hôm nay 
 
 Sản phẩm của chúng em vận dụng kiến thức từ 4 môn học:
 
-Về **Vật lý**: Hệ thống sử dụng cảm biến MQ-2 hoạt động dựa trên nguyên lý **điện trở bán dẫn** — khi có khói thuốc, điện trở của vật liệu SnO₂ thay đổi, làm thay đổi điện áp đầu ra. Chúng em áp dụng **định luật Ohm** và mạch **chia áp** để đọc tín hiệu.
+Về **Vật lý**: Cảm biến MQ-2 hoạt động giống như một **điện trở thay đổi** — bình thường điện trở cao, khi có khói thuốc thì điện trở giảm xuống. ESP32 đo sự thay đổi này để biết có khói hay không. Đây là ứng dụng của **định luật Ohm** (V = I × R) trong thực tế.
 
 Về **Toán học**: Chúng em sử dụng **trung bình trượt** để lọc nhiễu dữ liệu, **đạo hàm** (tốc độ thay đổi) để phát hiện hành vi hút thuốc, và công thức **bù sai số theo độ ẩm** để tăng độ chính xác.
 
