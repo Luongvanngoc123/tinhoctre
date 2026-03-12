@@ -12,7 +12,7 @@ Kính chào Ban Giám Khảo, nhóm chúng em đến từ lớp 11A10. Hôm nay 
 
 Sản phẩm của chúng em vận dụng kiến thức từ 4 môn học:
 
-Về **Vật lý**: Cảm biến MQ-2 hoạt động giống như một **điện trở thay đổi** — bình thường điện trở cao, khi có khói thuốc thì điện trở giảm xuống. ESP32 đo sự thay đổi này để biết có khói hay không. Đây là ứng dụng của **định luật Ohm** (V = I × R) trong thực tế.
+Về **Vật lý**: Cảm biến MQ-2 hoạt động giống như một **điện trở thay đổi** — bình thường điện trở cao, khi có khói thuốc thì điện trở giảm xuống. ESP32 đo sự thay đổi này để biết có khói hay không. Đây là ứng dụng của **định luật Ohm** trong thực tế.
 
 Về **Toán học**: Chúng em sử dụng **trung bình trượt** để lọc nhiễu dữ liệu, **đạo hàm** (tốc độ thay đổi) để phát hiện hành vi hút thuốc, và công thức **bù sai số theo độ ẩm** để tăng độ chính xác.
 
@@ -26,7 +26,7 @@ Hệ thống gồm 3 phần chính:
 
 **Phần cứng**: Cảm biến khói MQ-2 phát hiện nồng độ khí, cảm biến DHT11 đo nhiệt độ và độ ẩm, vi điều khiển ESP32 xử lý dữ liệu và kết nối WiFi.
 
-**Phần mềm**: ESP32 được lập trình với 4 thuật toán thông minh. Thứ nhất, **trung bình trượt** lấy trung bình 5 mẫu liên tiếp để lọc nhiễu. Thứ hai, **tốc độ thay đổi** — nếu nồng độ khói tăng hơn 300 đơn vị trong 10 giây thì xác định có người đang hút thuốc. Thứ ba, **bù độ ẩm** — vì MQ-2 bị ảnh hưởng bởi độ ẩm, nên chúng em dùng dữ liệu DHT11 để hiệu chỉnh. Thứ tư, **cooldown 5 phút** — sau mỗi cảnh báo, hệ thống chờ 5 phút để không spam thông báo.
+**Phần mềm**: ESP32 được lập trình với 4 thuật toán thông minh. Thứ nhất, **trung bình trượt** — lấy trung bình nhiều lần đo liên tiếp để lọc nhiễu. Thứ hai, **tốc độ thay đổi** — nếu khói tăng đột ngột thì xác định có người đang hút thuốc. Thứ ba, **bù độ ẩm** — vì MQ-2 bị ảnh hưởng bởi độ ẩm, nên chúng em dùng dữ liệu DHT11 để hiệu chỉnh. Thứ tư, **cooldown 5 phút** — sau mỗi cảnh báo, hệ thống chờ 5 phút để không spam thông báo.
 
 **Phần IoT**: Dữ liệu được gửi lên Dashboard Web theo thời gian thực, giáo viên có thể theo dõi từ máy tính hoặc điện thoại. Khi phát hiện khói, hệ thống gửi cảnh báo qua Telegram ngay lập tức.
 
