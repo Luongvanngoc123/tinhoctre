@@ -2,7 +2,7 @@
 #define CONFIG_H
 
 // ===== CẤU HÌNH SERVER =====
-#define SERVER_URL      "http://168.138.187.230"
+#define SERVER_URL      "https://stem-production-f633.up.railway.app"
 
 // ===== CẤU HÌNH ACCESS POINT (chế độ cài đặt) =====
 #define AP_SSID         "SMOKE_DETECTOR_SETUP"
