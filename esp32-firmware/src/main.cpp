@@ -26,6 +26,13 @@ WebServer server(80);
 Preferences prefs;
 WiFiClientSecure secureClient;
 
+// ===== SETUP SSL =====
+void setupSecureClient() {
+  secureClient.setInsecure();           // Bo qua xac thuc chung chi
+  secureClient.setHandshakeTimeout(15); // 15 giay cho SSL handshake
+  secureClient.setTimeout(15);          // 15 giay timeout
+}
+
 // ===== BIEN TOAN CUC =====
 String savedSSID = "";
 String savedPassword = "";
@@ -796,6 +803,9 @@ void setup() {
   Serial.println("DHT11 OK (GPIO" + String(DHTPIN) + ")");
   Serial.println("MQ2 AO OK (GPIO" + String(MQ2_AO_PIN) + ")");
   Serial.println("MQ2 DO OK (GPIO" + String(MQ2_DO_PIN) + ")");
+  
+  // Setup SSL
+  setupSecureClient();
   
   // Doc cau hinh da luu
   bool hasConfig = loadConfig();
