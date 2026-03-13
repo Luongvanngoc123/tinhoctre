@@ -1,4 +1,3 @@
 [build]
 builder = "dockerfile"
-dockerfilePath = "server/Dockerfile"
-dockerContext = "server"
+dockerfilePath = "Dockerfile"
