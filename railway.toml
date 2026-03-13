@@ -1,5 +1,9 @@
 [build]
-builder = "nixpacks"
+builder = "dockerfile"
+dockerfilePath = "server/Dockerfile"
+dockerContext = "server"
 
 [deploy]
-startCommand = "cd server && npm install && npm start"
+healthcheckPath = "/"
+restartPolicyType = "on-failure"
+restartPolicyMaxRetries = 10
